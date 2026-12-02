@@ -86,10 +86,11 @@ export function AppShell() {
 				throw new Error('This adapter does not support applying an object');
 			}
 
+			const count = await adapter.applyObjectToAllFrames(sourceReference.box, currentFrame);
 			setCurrentFrame(await adapter.loadFrame(currentFrame.frameId));
-			setMessage('Object applied to ${count} frames.');
-		} catch (error: unkown) {
-			setErr(error instanceof Error ? error.message : String(error))
+			setMessage(`Object applied to ${count} frames.`);
+		} catch (error: unknown) {
+			setErr(error instanceof Error ? error.message : String(error));
 		} finally {
 			setIsLoading(false);
 		}
