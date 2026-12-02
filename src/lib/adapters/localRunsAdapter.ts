@@ -275,6 +275,45 @@ export class LocalRunsAdapter implements RunAdapter {
 		return { frameId, points, instances };
 	}
 
+	async applyObjectToAllFrames(box: Instance['box'], currentFrame: FrameData): Promise<number> {
+		const frames = await this.listFrames();
+
+		for (const { frameId} of frames) {
+			const frame = frameId === currentFrame.frameId ? currentFrame : await this.loadFrame(frameId);
+
+			const referenceId = `${frameId}_reference_object`;
+			const otherInstances = frame.instances.filter((instance) => {
+				const sameAsSourceBox =
+					frameId === currentFrame.frameId &&
+					instance.className === 'Object' &&
+					instance.box.x === box.x &&
+					instance.box.y === box.y &&
+					instance.box.z === box.z &&
+					instance.box.l === box.l &&
+					instance.box.w === box.w &&
+					instance.box.h === box.h &&
+					instance.box.yaw === box.yaw;
+				return instance.id !== referenceId && !sameAsSourceBox;
+			});
+
+			await this.saveReviewedFrame({
+				...frame,
+				instances: [
+					...otherInstances,
+					{
+						id: referenceId,
+						className: 'Object',
+						kept: true,
+						box: { ...box },
+					},
+				],
+			});
+		}
+
+		return frames.length;
+		}
+	}
+
 	async saveReviewedFrame(frame: FrameData): Promise<void> {
 		if (!this.runDir || !this.reviewedDir) throw new Error('Run not opened');
 
